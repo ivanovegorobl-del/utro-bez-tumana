@@ -5,6 +5,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "УтроБезТумана — Новогодний калькулятор и таймер выветривания алкоголя 2027",
   description: "Точный расчёт времени выведения алкоголя из организма с живым таймером и напоминанием в календарь. Соберите напитки с праздничного стола в 1 клик.",
+  verification: {
+    yandex: "b3476d4c8e025420",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

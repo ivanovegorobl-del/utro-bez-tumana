@@ -1,16 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-
-type Drink = { id: string; icon: string; name: string; ml: number; abv: number };
-
-const MENU: Drink[] = [
-  { id: "champagne", icon: "🥂", name: "Шампанское (бокал)", ml: 150, abv: 12 },
-  { id: "vodka", icon: "🥃", name: "Водка / Коньяк / Виски", ml: 50, abv: 40 },
-  { id: "wine", icon: "🍷", name: "Вино сухое (бокал)", ml: 150, abv: 13 },
-  { id: "beer", icon: "🍺", name: "Пиво светлое (кружка)", ml: 500, abv: 4.8 },
-  { id: "strong_beer", icon: "🍻", name: "Пиво крепкое / Сидр", ml: 500, abv: 7 },
-  { id: "liqueur", icon: "🍸", name: "Ликёр / Вермут / Коктейль", ml: 100, abv: 18 },
-];
+import { MENU, getFunnyStage } from "../utils/calc";
 
 export default function SoberCalc() {
   const [gender, setGender] = useState<"m" | "f">("m");
@@ -42,8 +32,7 @@ export default function SoberCalc() {
   const rate = gender === "m" ? 0.12 : 0.095;
 
   const peakPromille = pureGrams > 0 ? (pureGrams * absorption) / (weight * r) : 0;
-  const totalHours = peakPromille > 0 ? peakPromille / rate : 0;
-  const totalMs = Math.round(totalHours * 3600 * 1000);
+  const totalMs = peakPromille > 0 ? Math.round((peakPromille / rate) * 3600 * 1000) : 0;
 
   const startMs = startTime ? new Date(startTime).getTime() : nowMs;
   const readyMs = startMs + totalMs;
@@ -53,6 +42,9 @@ export default function SoberCalc() {
   const leftH = Math.floor(leftMs / 3600000);
   const leftM = Math.floor((leftMs % 3600000) / 60000);
   const leftS = Math.floor((leftMs % 60000) / 1000);
+
+  const stage = getFunnyStage(peakPromille);
+  const barPercent = Math.min(100, Math.round((peakPromille / 2.8) * 100));
 
   const formatReady = () => {
     if (pureGrams === 0) return "Можно за руль сейчас";
@@ -66,8 +58,8 @@ export default function SoberCalc() {
       `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
     const end = new Date(readyMs + 15 * 60000);
     const title = encodeURIComponent("Проверка перед выездом (УтроБезТумана)");
-    const url = `https://google.com{title}&dates=${fmt(readyDate)}/${fmt(end)}`;
-    window.open(url, "_blank");
+    const calUrl = "https://google.com";
+    window.open(`${calUrl}&text=${title}&dates=${fmt(readyDate)}/${fmt(end)}`, "_blank");
   };
 
   return (
@@ -97,7 +89,7 @@ export default function SoberCalc() {
           <div className="text-xs text-slate-400">Закуска за столом</div>
           <div className="grid grid-cols-2 gap-2">
             <button onClick={() => setStomach("full")} className={`py-2 rounded-lg text-xs font-semibold border transition ${stomach === "full" ? "bg-amber-500/20 border-amber-500 text-amber-300" : "border-slate-800 text-slate-400"}`}>
-              🥗 Плотный ужин
+              🥗 Оливье и горячее
             </button>
             <button onClick={() => setStomach("empty")} className={`py-2 rounded-lg text-xs font-semibold border transition ${stomach === "empty" ? "bg-rose-500/20 border-rose-500 text-rose-300" : "border-slate-800 text-slate-400"}`}>
               ⚡ Натощак
@@ -140,10 +132,27 @@ export default function SoberCalc() {
         <input type="datetime-local" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100" />
       </div>
 
-      <div className="bg-gradient-to-br from-emerald-950/60 via-slate-900 to-amber-950/40 border border-emerald-500/40 rounded-2xl p-5 sm:p-6 space-y-4">
+      <div className="bg-gradient-to-br from-emerald-950/60 via-slate-900 to-amber-950/40 border border-emerald-500/40 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-slate-400">Новогодний градусник состояния:</span>
+            <span className={`text-sm font-bold ${stage.text}`}>{stage.label}</span>
+          </div>
+          <div className="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden">
+            <div className={`h-full transition-all duration-300 ${stage.color}`} style={{ width: `${barPercent}%` }} />
+          </div>
+          <div className="flex justify-between text-[10px] text-slate-500">
+            <span>🥒 Огурчик</span>
+            <span>✨ Мандарин</span>
+            <span>🕺 Танцор</span>
+            <span>🛸 Космонавт</span>
+          </div>
+          <p className="text-xs text-slate-300 pt-0.5">{stage.desc}</p>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
           <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/80">
-            <div className="text-xs text-slate-400">Пик концентрации</div>
+            <div className="text-xs text-slate-400">Пик промилле</div>
             <div className="text-xl font-extrabold text-amber-300 mt-1">{peakPromille.toFixed(2)} ‰</div>
           </div>
           <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/80">
